@@ -5,6 +5,8 @@ import pool from './db.js';
 
 import bcrypt from 'bcryptjs';
 
+import jwt from 'jsonwebtoken';
+
 const app = express();
 app.use(express.json());
 
@@ -49,6 +51,36 @@ app.post('/auth/register', async (req, res) => {
 
         console.error('Erro ao registrar usuário:', error);
         res.status(500).json({ error: 'Erro ao registrar usuário' });
+    }
+})
+
+app.post('/auth/login', async (req, res) => {
+    const {email, senha } = req.body;
+
+    if (!email || !senha) {
+        return res.status(400).json({ error: 'Email e senha são obrigatórios' });
+    }
+
+    try {
+        const result = await pool.query(`SELECT id, email, senha_hash FROM users WHERE email = $1`, [email]);
+
+        if (result.rows.length === 0) {
+            return res.status(401).json({ error: 'Credenciais inválidas' });
+        }
+
+        const user = result.rows[0];
+        const senhaValida = await bcrypt.compare(senha, user.senha_hash);
+
+        if (!senhaValida)  {
+            return res.status(401).json({ error: 'Credenciais inválidas' });
+        }
+
+        const token = jwt.sign({  id: user.id, email: user.email }, process.env.JWT_SECRET, { expiresIn: '8h' });
+
+        res.json({ token });
+    } catch (error) {
+        console.error('Erro ao fazer login:', error);
+        res.status(500).json({ error: 'Erro ao fazer login' });
     }
 })
 
