@@ -103,12 +103,27 @@ app.post('/tasks', authMiddleware, async (req, res) =>  {
             VALUES ($1, $2, $3, $4, $5)
             RETURNING id, titulo, descricao, status, prioridade, prazo
         `, [titulo, descricao, prioridade || 'media', prazo, req.userId]);
-        
+
         res.status(201).json(result.rows[0]);
     } catch (error) {
     
         console.error('Erro ao criar tarefa:', error);
         res.status(500).json({ error: 'Erro ao criar tarefa' });
+    }
+})
+
+app.get('/tasks', authMiddleware, async (req, res) => {
+    try {
+        const result = await pool.query(`
+            SELECT id, titulo, descricao, status, prioridade, prazo
+            FROM tasks
+            WHERE user_id = $1 Order BY prazo ASC
+        `, [req.userId]);
+
+        res.json(result.rows);
+    } catch (error) {
+        console.error('Erro ao buscar tarefas:', error);
+        res.status(500).json({ error: 'Erro ao buscar tarefas' });  
     }
 })
 
