@@ -102,7 +102,7 @@ app.post('/tasks', authMiddleware, async (req, res) =>  {
             INSERT INTO tasks (titulo, descricao, prioridade, prazo, user_id)
             VALUES ($1, $2, $3, $4, $5)
             RETURNING id, titulo, descricao, status, prioridade, prazo
-        `, [titulo, descricao, prioridade || 'media', prazo, req.userId]);
+        `, [titulo, descricao, prioridade || 'media', prazo || null, req.userId]);
 
         res.status(201).json(result.rows[0]);
     } catch (error) {
@@ -124,6 +124,25 @@ app.get('/tasks', authMiddleware, async (req, res) => {
     } catch (error) {
         console.error('Erro ao buscar tarefas:', error);
         res.status(500).json({ error: 'Erro ao buscar tarefas' });  
+    }
+})
+
+app.delete('/tasks/:id', authMiddleware, async (req, res) => {
+    const taskId = req.params.id;
+
+    try {
+        const result = await pool.query(`
+        DELETE FROM tasks WHERE id = $1 AND user_id = $2
+        `, [taskId, req.userId]);
+
+        if (result.rowCount === 0) {
+            return res.status(404).json({ error: 'Tarefa não encontrada ou não pertence ao usuário' });
+        }
+
+        res.json({ message: 'Tarefa excluída com sucesso' });
+    } catch (error) {
+        console.error('Erro ao excluir tarefa:', error);
+        res.status(500).json({ error: 'Erro ao excluir tarefa' });
     }
 })
 
