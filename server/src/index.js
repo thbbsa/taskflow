@@ -90,6 +90,28 @@ app.get('/auth/me', authMiddleware, async (req, res) => {
     res.json({ userId: req.userId, nome: req.userNome, email: req.userEmail });
 });
 
+app.post('/tasks', authMiddleware, async (req, res) =>  {
+    const { titulo, descricao, prioridade, prazo } = req.body;
+
+    if (!titulo) {
+        return res.status(400).json({ error: 'O campo título é obrigatório' });
+    }
+
+     try {
+        const result = await pool.query(`
+            INSERT INTO tasks (titulo, descricao, prioridade, prazo, user_id)
+            VALUES ($1, $2, $3, $4, $5)
+            RETURNING id, titulo, descricao, status, prioridade, prazo
+        `, [titulo, descricao, prioridade || 'media', prazo, req.userId]);
+        
+        res.status(201).json(result.rows[0]);
+    } catch (error) {
+    
+        console.error('Erro ao criar tarefa:', error);
+        res.status(500).json({ error: 'Erro ao criar tarefa' });
+    }
+})
+
 app.listen(process.env.PORT || 3000, () => {
     console.log(`API rodando em http://localhost:${process.env.PORT || 3000}`);
 })
