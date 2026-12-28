@@ -143,6 +143,37 @@ app.delete('/tasks/:id', authMiddleware, async (req, res) => {
     } catch (error) {
         console.error('Erro ao excluir tarefa:', error);
         res.status(500).json({ error: 'Erro ao excluir tarefa' });
+    }   
+})
+
+app.put('/tasks/:id', authMiddleware, async (req, res) => {
+    const taskId = req.params.id;
+    const { titulo, descricao, status, prioridade, prazo } = req.body;
+
+    if (!titulo && !descricao && !status && !prioridade && !prazo) {
+        return res.status(400).json({ error: 'Pelo menos um campo deve ser fornecido para atualização' });
+    }
+
+    try {
+        const result = await pool.query(`
+            UPDATE tasks
+            SET titulo = COALESCE($1, titulo),
+                descricao = COALESCE($2, descricao),
+                status = COALESCE($3, status),
+                prioridade = COALESCE($4, prioridade),
+                prazo = COALESCE($5, prazo)
+            WHERE id = $6 AND user_id = $7
+            RETURNING id, titulo, descricao, status, prioridade, prazo
+        `, [titulo, descricao, status, prioridade, prazo, taskId, req.userId]);
+
+        if (result.rows.length === 0) {
+            return res.status(404).json({ error: 'Tarefa não encontrada ou não pertence ao usuário' });
+        }
+
+        res.json(result.rows[0]);
+    } catch (error) {
+        console.error('Erro ao atualizar tarefa:', error);
+        res.status(500).json({ error: 'Erro ao atualizar tarefa' });
     }
 })
 
