@@ -2,7 +2,7 @@ import React from 'react';
 import { useState } from 'react';
 import '../styles/Login.css';
 
-function Login() {
+function Login({ onLogin }) {
     const [email, setEmail] = useState('');
     const [senha, setSenha] = useState('');
 
@@ -21,6 +21,7 @@ function Login() {
 
         if (response.ok) {
             localStorage.setItem('token', data.token);
+            onLogin(data.token);
         } else {
             console.error('Erro ao fazer login:', data.error);
         }

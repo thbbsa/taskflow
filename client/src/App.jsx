@@ -1,7 +1,14 @@
 import Login from './pages/Login';
+import { useState } from 'react';
+import Tasks from './pages/Tasks';
 
 function App() {
-  return <Login />;
+  const [token, setToken] = useState(localStorage.getItem('token'));
+
+  if (!token) {
+    return <Login onLogin={setToken} />;
+  } 
+  return <Tasks />;
 }
 
 export default App
