@@ -12,6 +12,10 @@ import authMiddleware from './auth.js';
 const app = express();
 app.use(express.json());
 
+import cors from 'cors';
+
+app.use(cors({ origin: 'http://localhost:5173' }));
+
 app.get('/health', (req, res) => {
     res.json({ status: 'ok' });
 });         
