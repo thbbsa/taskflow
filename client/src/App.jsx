@@ -8,7 +8,7 @@ function App() {
   if (!token) {
     return <Login onLogin={setToken} />;
   } 
-  return <Tasks />;
+  return <Tasks onLogout={setToken} />;
 }
 
 export default App
